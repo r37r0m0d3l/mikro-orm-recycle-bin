@@ -1,0 +1,14 @@
+{
+  "name": "example-raw",
+  "version": "1.0.0",
+  "description": "Minimal example for mikro-orm-recycle-bin",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "example?": "Before running examples, make sure to run 'npm run build' in the root directory and then docker-compose up -d",
+    "example:raw": "node --loader ts-node/esm ./index.ts"
+  },
+  "dependencies": {
+    "mikro-orm-recycle-bin": "file:mikro-orm-recycle-bin-1.0.0.tgz"
+  }
+}

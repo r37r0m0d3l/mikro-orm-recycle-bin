@@ -1,0 +1,61 @@
+{
+  "name": "mikro-orm-recycle-bin",
+  "version": "1.0.0",
+  "description": "A MikroORM-based soft delete library for TypeScript that moves soft-deleted entities into a recycle bin table using decorators.",
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "prepublishOnly": "npm run build",
+    "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/r37r0m0d3l/mikro-orm-recycle-bin.git"
+  },
+  "keywords": [
+    "mikro-orm",
+    "soft-delete",
+    "recycle-bin",
+    "typescript",
+    "orm",
+    "database",
+    "decorator"
+  ],
+  "author": "Anton Trofymenko",
+  "license": "MIT",
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/r37r0m0d3l/mikro-orm-recycle-bin/issues"
+  },
+  "homepage": "https://github.com/r37r0m0d3l/mikro-orm-recycle-bin#readme",
+  "dependencies": {
+    "@mikro-orm/core": "^6.6.5",
+    "@mikro-orm/knex": "^6.6.5",
+    "@mikro-orm/postgresql": "^6.6.5"
+  },
+  "devDependencies": {
+    "@types/jest": "^30.0.0",
+    "@types/node": "^25.1.0",
+    "jest": "^30.2.0",
+    "pg": "^8.17.2",
+    "pg-mem": "^3.0.8",
+    "prettier": "^3.8.1",
+    "ts-jest": "^29.4.6",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.9.3"
+  }
+}

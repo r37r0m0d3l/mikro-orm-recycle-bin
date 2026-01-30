@@ -1,0 +1,40 @@
+{
+  "name": "example-nestjs",
+  "version": "1.0.0",
+  "description": "Minimal NestJS example for mikro-orm-recycle-bin",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "example?": "Before running examples, make sure to run 'npm run build' in the root directory and then docker-compose up -d",
+    "example:nestjs": "npm install && npm run db:init && npm run start",
+    "start:dev": "node --import tsx src/main.ts",
+    "db:init": "mikro-orm-esm schema:fresh --run"
+  },
+  "dependencies": {
+    "@mikro-orm/core": "^6.6.5",
+    "@mikro-orm/knex": "^6.6.5",
+    "@mikro-orm/nestjs": "^6.1.1",
+    "@mikro-orm/postgresql": "^6.6.5",
+    "@nestjs/common": "^11.1.12",
+    "@nestjs/core": "^11.1.12",
+    "@nestjs/platform-express": "^11.1.12",
+    "mikro-orm-recycle-bin": "file:mikro-orm-recycle-bin-1.0.0.tgz",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2"
+  },
+  "devDependencies": {
+    "@mikro-orm/cli": "^6.6.5",
+    "@nestjs/cli": "^11.0.16",
+    "@nestjs/testing": "^11.1.12",
+    "@types/express": "^5.0.6",
+    "@types/node": "^25.0.10",
+    "tsx": "^4.19.3",
+    "typescript": "^5.9.3"
+  },
+  "mikro-orm": {
+    "useTsNode": true,
+    "configPaths": [
+      "./mikro-orm.config.ts"
+    ]
+  }
+}

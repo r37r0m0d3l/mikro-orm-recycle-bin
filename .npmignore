@@ -1,0 +1,12 @@
+*.tsbuildinfo
+.gitignore
+.npmignore
+dist
+example
+jest.config.cjs
+node_modules
+package-lock.json
+src
+temp
+tests
+tsconfig.json
