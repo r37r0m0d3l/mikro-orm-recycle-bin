@@ -1,0 +1,71 @@
+# mikro-orm-recycle-bin
+
+> MikroORM TypeScript library that automatically archives soft-deleted or hard-deleted entities to a dedicated recycle bin table (auto-creates schema), keeping main tables lean while enabling recovery.
+
+This library implements a "move-on-delete" pattern for MikroORM. Instead of just marking a row as deleted (traditional soft-delete) or permanently removing it (hard-delete), it captures the entity state and moves it to a separate recycle bin table. This ensures that the primary tables stay small and fast while providing a robust audit trail and easy recovery mechanism.
+
+It works by intercepting the `onFlush` event via a `RecycleBinSubscriber`. If an entity is decorated with `@RecycleBin`, any deletion or update to the designated soft-delete column will trigger the move operation. The recycle bin table is automatically created and kept in sync with the source entity's schema. Supports PostgreSQL/MySQL through Knex drivers and requires MikroORM v6+ with zero extra deps.
+
+## Features
+
+- **Automatic Archiving**: Moves entities to a recycle bin table upon deletion or soft-delete.
+- **Auto Table Creation**: Automatically creates the recycle bin table mirroring the entity's structure.
+- **Flexible Triggers**: Supports both hard deletes and soft-delete updates.
+- **MikroORM Integration**: Plugs directly into the MikroORM lifecycle using an `EventSubscriber`.
+
+## Core Components
+
+- [`src/decorator.ts`](https://github.com/r37r0m0d3l/mikro-orm-recycle-bin/blob/main/src/decorator.ts): `@RecycleBin()` decorator to mark entities for archiving.
+- [`src/subscriber.ts`](https://github.com/r37r0m0d3l/mikro-orm-recycle-bin/blob/main/src/subscriber.ts): `RecycleBinSubscriber` that handles the move logic during `onFlush`.
+- [`src/index.ts`](https://github.com/r37r0m0d3l/mikro-orm-recycle-bin/blob/main/src/index.ts): Main entry point exporting the decorator and subscriber.
+
+## Docs
+
+- [README](https://github.com/r37r0m0d3l/mikro-orm-recycle-bin/blob/main/README.md): Main documentation covering installation, usage, and configuration.
+- [Installation](https://github.com/r37r0m0d3l/mikro-orm-recycle-bin/blob/main/README.md#-installation): Step-by-step guide to adding the package to your project.
+- [How it Works](https://github.com/r37r0m0d3l/mikro-orm-recycle-bin/blob/main/README.md#-how-it-works): Detailed explanation of the detection and archiving process.
+
+## API
+
+- [@RecycleBin Decorator](https://github.com/r37r0m0d3l/mikro-orm-recycle-bin/blob/main/README.md#-usage): Mark entities for archiving with options for table name, soft-delete column, and schema.
+- [RecycleBinSubscriber](https://github.com/r37r0m0d3l/mikro-orm-recycle-bin/blob/main/README.md#2-register-the-subscriber): The core event subscriber that handles the data movement during a flush.
+- [Configuration Options](https://github.com/r37r0m0d3l/mikro-orm-recycle-bin/blob/main/README.md#-configuration-options): Detailed reference for the decorator settings.
+
+## Examples
+
+### [Raw MikroORM Example](https://github.com/r37r0m0d3l/mikro-orm-recycle-bin/blob/main/example/raw/)
+A standalone script demonstrating the core "move-on-delete" functionality with vanilla MikroORM.
+- **Key File**: [`example/raw/index.ts`](https://github.com/r37r0m0d3l/mikro-orm-recycle-bin/blob/main/example/raw/index.ts)
+- **Features**: 
+    - Manual ORM initialization.
+    - `RecycleBinSubscriber` registration.
+    - Schema auto-creation for both main and recycle bin tables.
+    - Demonstration of soft-delete trigger and database verification.
+
+### [NestJS Integration Example](https://github.com/r37r0m0d3l/mikro-orm-recycle-bin/blob/main/example/nestjs/)
+A complete NestJS application showing how to integrate the library into a modern web framework.
+- **Key Files**: 
+    - [`example/nestjs/src/app.module.ts`](https://github.com/r37r0m0d3l/mikro-orm-recycle-bin/blob/main/example/nestjs/src/app.module.ts): Global registration of the subscriber.
+    - [`example/nestjs/src/user.service.ts`](https://github.com/r37r0m0d3l/mikro-orm-recycle-bin/blob/main/example/nestjs/src/user.service.ts): Service logic for deleting users and querying the recycle bin.
+    - [`example/nestjs/src/user.entity.ts`](https://github.com/r37r0m0d3l/mikro-orm-recycle-bin/blob/main/example/nestjs/src/user.entity.ts): Entity decorated with `@RecycleBin`.
+- **Features**:
+    - `MikroOrmModule` configuration with `RecycleBinSubscriber`.
+    - Usage of `RECYCLE_BIN_METADATA` to programmatically query the recycle bin.
+    - Example of mapping raw database rows back to entities.
+
+### Use Cases
+- [Hard Delete Move](https://github.com/r37r0m0d3l/mikro-orm-recycle-bin/blob/main/README.md#simple-deletion-hard-delete): Moving entities on actual `em.remove()`.
+- [Soft-Delete Move](https://github.com/r37r0m0d3l/mikro-orm-recycle-bin/blob/main/README.md#soft-delete-move): Moving entities when a specific column (e.g., `deleted_at`) is updated.
+- [Recovery](https://github.com/r37r0m0d3l/mikro-orm-recycle-bin/blob/main/README.md): Querying the recycle bin and restoring data.
+
+## Development
+
+- [tests/](https://github.com/r37r0m0d3l/mikro-orm-recycle-bin/blob/main/tests/): Unit and integration tests.
+- [jest.config.cjs](https://github.com/r37r0m0d3l/mikro-orm-recycle-bin/blob/main/jest.config.cjs): Jest configuration.
+- [tsconfig.json](https://github.com/r37r0m0d3l/mikro-orm-recycle-bin/blob/main/tsconfig.json): TypeScript configuration.
+
+## Optional
+
+- [Changelog](https://github.com/r37r0m0d3l/mikro-orm-recycle-bin/blob/main/CHANGELOG.md): History of changes and versions.
+- [NPM Package](https://www.npmjs.com/package/mikro-orm-recycle-bin): Official package page on npmjs.com.
+- [License](https://github.com/r37r0m0d3l/mikro-orm-recycle-bin/blob/main/LICENSE): MIT License details.
