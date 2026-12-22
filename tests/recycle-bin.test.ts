@@ -1,8 +1,6 @@
-import * as PostgreSQL from "@mikro-orm/postgresql";
-const { Entity, Enum, PrimaryKey, Property, MikroORM } = PostgreSQL;
-type MikroORM = PostgreSQL.MikroORM;
-const PostgreSQLDriver = (PostgreSQL as any).PostgreSQLDriver;
-import { newDb } from "pg-mem";
+import { Entity, Enum, PrimaryKey, Property } from "@mikro-orm/decorators/legacy";
+import { MikroORM } from "@mikro-orm/postgresql";
+import { DataType, newDb } from "pg-mem";
 
 // #region UserEntity
 
@@ -17,16 +15,13 @@ export const UserStatusEnum = {
   Deleted: "deleted",
 } as const;
 
-export type UserStatusType =
-  (typeof UserStatusEnum)[keyof typeof UserStatusEnum];
+export type UserStatusType = (typeof UserStatusEnum)[keyof typeof UserStatusEnum];
 
 /**
  * Values of the UserStatusEnum.
  * Using a callback for items in @Enum is recommended for better handling of potential circular dependencies.
  */
-export const UserStatusValues = Object.values(
-  UserStatusEnum,
-) as ReadonlyArray<UserStatusType>;
+export const UserStatusValues = Object.values(UserStatusEnum) as ReadonlyArray<UserStatusType>;
 
 //---
 
@@ -69,6 +64,14 @@ describe("RecycleBinSubscriber", () => {
   beforeAll(async () => {
     const db = newDb();
 
+    // Used to record the source schema, but missing from pg-mem.
+    db.public.registerFunction({
+      name: "to_regclass",
+      args: [DataType.text],
+      returns: DataType.integer,
+      implementation: () => null,
+    });
+
     db.public.none(`
       CREATE TABLE "user" (
         id SERIAL PRIMARY KEY,
@@ -80,45 +83,14 @@ describe("RecycleBinSubscriber", () => {
 
     db.createSchema("recycle_bin");
 
-    try {
-      orm = await MikroORM.init({
-        entities: [UserEntity],
-        dbName: "test",
-        driver: PostgreSQLDriver,
-        driverOptions: {
-          connection: {
-            host: "localhost",
-            user: "postgres",
-            password: "password",
-          },
-        },
-        subscribers: [new RecycleBinSubscriber()],
-        connect: false,
-      });
-
-      const Pool = db.adapters.createPg().Pool;
-      const pool = new Pool();
-      const driver = orm.em.getDriver() as any;
-
-      // Monkey patch Knex client. Sorry.
-      const knex = driver.getConnection().getKnex();
-      knex.client.config.connection = {};
-      knex.client.driver = {
-        connect: (cb: any) => cb(null, pool),
-      };
-
-      knex.client.acquireConnection = async () => {
-        const conn = await pool.connect();
-        (conn as any).__knexUid = Date.now();
-        return conn;
-      };
-      knex.client.releaseConnection = async (conn: any) => {
-        conn.release();
-      };
-    } catch (error) {
-      console.error("FAILED TO INIT ORM", error);
-      throw error;
-    }
+    orm = await MikroORM.init({
+      entities: [UserEntity],
+      dbName: "test",
+      // pg-mem cannot answer the check whether the database exists.
+      ensureDatabase: false,
+      driverOptions: db.adapters.createKysely(),
+      subscribers: [new RecycleBinSubscriber()],
+    });
   });
 
   afterAll(async () => {
@@ -152,17 +124,15 @@ describe("RecycleBinSubscriber", () => {
     user3.deletedAt = new Date();
     await em.flush();
 
-    const knex = (orm.em as any).getKnex();
-    const remainingUsers = await knex("user").select("*");
+    const db = orm.em.getKysely<any>();
+    const remainingUsers = await db.selectFrom("user").selectAll().execute();
     expect(remainingUsers).toHaveLength(3);
 
-    const recycledUsers = await knex("user_recycle_bin")
-      .withSchema("recycle_bin")
-      .select("*");
+    const recycledUsers = await db.withSchema("recycle_bin").selectFrom("user_recycle_bin").selectAll().execute();
 
     expect(recycledUsers).toHaveLength(1);
-    expect(recycledUsers[0].username).toBe("user3");
-    expect(recycledUsers[0].status).toBe(UserStatusEnum.Deleted);
-    expect(recycledUsers[0].deleted_at).toBeDefined();
+    expect(recycledUsers[0]!.username).toBe("user3");
+    expect(recycledUsers[0]!.status).toBe(UserStatusEnum.Deleted);
+    expect(recycledUsers[0]!.deleted_at).toBeDefined();
   });
 });

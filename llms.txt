@@ -4,7 +4,7 @@
 
 This library implements a "move-on-delete" pattern for MikroORM. Instead of just marking a row as deleted (traditional soft-delete) or permanently removing it (hard-delete), it captures the entity state and moves it to a separate recycle bin table. This ensures that the primary tables stay small and fast while providing a robust audit trail and easy recovery mechanism.
 
-It works by intercepting the `onFlush` event via a `RecycleBinSubscriber`. If an entity is decorated with `@RecycleBin`, any deletion or update to the designated soft-delete column will trigger the move operation. The recycle bin table is automatically created and kept in sync with the source entity's schema. Supports PostgreSQL/MySQL through Knex drivers and requires MikroORM v6+ with zero extra deps.
+It works by intercepting the `onFlush` event via a `RecycleBinSubscriber`. If an entity is decorated with `@RecycleBin`, any deletion or update to the designated soft-delete column will trigger the move operation. The recycle bin table is automatically created and kept in sync with the source entity's schema. Supports PostgreSQL/MySQL through the MikroORM SQL drivers and requires MikroORM v7 (use version 1 of the library for v6) with zero extra deps.
 
 ## Features
 

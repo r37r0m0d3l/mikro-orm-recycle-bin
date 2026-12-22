@@ -6,9 +6,17 @@
   "type": "module",
   "scripts": {
     "example?": "Before running examples, make sure to run 'npm run build' in the root directory and then docker-compose up -d",
-    "example:raw": "node --loader ts-node/esm ./index.ts"
+    "example:raw": "npm install && node --import tsx ./index.ts"
   },
   "dependencies": {
-    "mikro-orm-recycle-bin": "file:mikro-orm-recycle-bin-1.0.0.tgz"
+    "@mikro-orm/core": "^7.2.16",
+    "@mikro-orm/decorators": "^7.2.16",
+    "@mikro-orm/postgresql": "^7.2.16",
+    "@mikro-orm/sql": "^7.2.16",
+    "mikro-orm-recycle-bin": "file:mikro-orm-recycle-bin-2.0.0.tgz",
+    "reflect-metadata": "^0.2.2"
+  },
+  "devDependencies": {
+    "tsx": "^4.19.3"
   }
 }

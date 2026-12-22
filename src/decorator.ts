@@ -28,7 +28,18 @@ export interface RecycleBinOptionsInterface {
    * If not specified, the table will be created in the default schema (probably `"public"`).
    */
   schema?: string;
+  /**
+   * @property sourceSchemaColumn
+   * @type {string}
+   * @default "source_schema"
+   * @description
+   * The name of the recycle bin column that records which schema the entity was deleted from.
+   * Change it if the entity already has a column with the default name.
+   */
+  sourceSchemaColumn?: string;
 }
+
+export const DEFAULT_SOURCE_SCHEMA_COLUMN = "source_schema";
 
 export const RECYCLE_BIN_METADATA = Symbol("RecycleBin");
 

@@ -11,18 +11,34 @@ Unlike traditional soft-delete implementations that simply hide records with a `
 - **Flexible Triggers**: Supports both hard deletes (`em.remove()`) and soft-delete updates (e.g., setting a `deleted_at` timestamp).
 - **Schema Support**: Supports custom database schemas for the recycle bin tables (e.g., `archive.user_history`).
 - **MikroORM Integration**: Plugs directly into the MikroORM lifecycle using an `EventSubscriber`.
-- **Lightweight**: Zero external dependencies (besides MikroORM and its Knex-based drivers).
+- **Lightweight**: Zero external dependencies (besides MikroORM and its SQL drivers).
 
 ## 📋 Requirements
 
-- **MikroORM v6+** (may work with v5, but tested on v6)
-- **Knex-based driver** (primarily **PostgreSQL**, also supports MySQL/MariaDB)
+- **MikroORM v7** (for v6, use version 1 of this library: `npm install mikro-orm-recycle-bin@1`)
+- **SQL driver** (primarily **PostgreSQL**, also supports MySQL/MariaDB)
+- **Node.js 22.18+**
 - **TypeScript**
 
 ## 🚀 Installation
 
 ```bash
 npm install mikro-orm-recycle-bin
+```
+
+`@mikro-orm/core` and `@mikro-orm/sql` are peer dependencies, so the library uses the MikroORM version of your project. Keep all `@mikro-orm/*` packages on the same version. The examples below also need `@mikro-orm/decorators` and `reflect-metadata`.
+
+### Upgrading from version 1
+
+Follow the [MikroORM v7 upgrade guide](https://mikro-orm.io/docs/upgrading-v6-to-v7). The `@RecycleBin()` options and `RecycleBinSubscriber` are unchanged, and existing bin tables keep working. To query a bin table, replace `em.getKnex()` with `em.getKysely()`:
+
+```typescript
+const deleted = await em
+  .getKysely<any>()
+  .withSchema("recycle_bin")
+  .selectFrom("user_recycle_bin")
+  .selectAll()
+  .execute();
 ```
 
 ## 🛠️ Usage
@@ -32,7 +48,7 @@ npm install mikro-orm-recycle-bin
 Use the `@RecycleBin()` decorator to mark an entity for the recycle bin.
 
 ```typescript
-import { Entity, PrimaryKey, Property } from "@mikro-orm/core";
+import { Entity, PrimaryKey, Property } from "@mikro-orm/decorators/legacy";
 import { RecycleBin } from "mikro-orm-recycle-bin";
 
 @Entity()
@@ -42,13 +58,13 @@ import { RecycleBin } from "mikro-orm-recycle-bin";
   schema: "recycle_bin", // Optional: separate schema for the bin
 })
 export class User {
-  @PrimaryKey()
+  @PrimaryKey({ type: "number" })
   id!: number;
 
-  @Property()
+  @Property({ type: "string" })
   username!: string;
 
-  @Property({ nullable: true })
+  @Property({ type: "Date", nullable: true })
   deletedAt?: Date;
 }
 ```
@@ -77,7 +93,7 @@ The `RecycleBinSubscriber` listens to the `onFlush` event. When an entity with t
     - **Soft Delete**: If the entity is being **updated** and the property specified in `columnName` (e.g., `deletedAt`) has a truthy value in the changeset payload.
 2.  **Archiving**:
     - It checks if the target recycle bin table exists; if not, it **automatically creates it** based on the entity's metadata (columns, types, etc.).
-    - It **inserts** the current entity data (all mapped fields) into the recycle bin table.
+    - It **inserts** the current entity data (all mapped fields) into the recycle bin table, along with the schema it came from.
     - If it was a soft-delete update, it **removes** the record from the original table to complete the "move" operation.
 
 ## 🏗️ Examples
@@ -88,7 +104,7 @@ When you use `em.remove()`, the subscriber intercepts the deletion and moves the
 
 ```typescript
 const user = await em.findOneOrFail(User, 1);
-await em.removeAndFlush(user);
+await em.remove(user).flush();
 // User is now in 'user_recycle_bin' table and removed from 'user' table.
 ```
 
@@ -132,6 +148,21 @@ The `@RecycleBin()` decorator accepts the following options:
 | `tableName`  | `string` | **Required**. The name of the table where deleted records will be stored.                                     |
 | `columnName` | `string` | **Required**. The entity property name (or database column name) that triggers a soft-delete move when set.   |
 | `schema`     | `string` | _Optional_. The database schema where the recycle bin table resides. If it doesn't exist, it will be created. |
+| `sourceSchemaColumn` | `string` | _Optional_. The recycle bin column that records which schema the entity was deleted from. Defaults to `"source_schema"`. |
+
+### Source schema
+
+When several schemas (for example, one per tenant) share a recycle bin, `source_schema` tells their rows apart:
+
+```sql
+SELECT * FROM recycle_bin.user_recycle_bin WHERE source_schema = 'tenant_a' AND id = 5;
+```
+
+If the bin table was created by an older version, the column is added on the next delete, which requires permission to alter the table. Rows archived before that keep `NULL`, because their schema is unknown. To add it yourself in a migration:
+
+```sql
+ALTER TABLE recycle_bin.user_recycle_bin ADD COLUMN source_schema text;
+```
 
 ## 📄 License
 

@@ -41,17 +41,26 @@ export class UserService {
       RECYCLE_BIN_METADATA
     ] as RecycleBinOptionsInterface;
 
-    const knex = this.userRepository.getEntityManager().getKnex();
-    let query = knex(options.tableName);
+    const em = this.userRepository.getEntityManager();
+    const tableName = [options.schema, options.tableName]
+      .filter((part) => part !== undefined)
+      .map((part) => em.getPlatform().quoteIdentifier(part))
+      .join(".");
 
-    if (options.schema) {
-      query = query.withSchema(options.schema);
+    // The subscriber creates the table on the first delete.
+    const [found] = await em.execute<{ table: string | null }[]>(
+      'select to_regclass(?) as "table"',
+      [tableName],
+    );
+
+    if (!found?.table) {
+      return [];
     }
 
-    const records = await query.select("*");
+    const records = await em.execute<any[]>(`select * from ${tableName}`);
 
     return records.map((record) => {
-      const entity = this.userRepository.getEntityManager().map(UserEntity, record);
+      const entity = em.map(UserEntity, record);
       if (record.deleted_at && !entity.deletedAt) {
         entity.deletedAt = new Date(record.deleted_at);
       }

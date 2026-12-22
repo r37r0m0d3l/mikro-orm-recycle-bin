@@ -8,7 +8,12 @@ import { RecycleBinSubscriber } from "mikro-orm-recycle-bin";
 
 // #region UserEntity
 
-import { Entity, Enum, PrimaryKey, Property } from "@mikro-orm/core";
+import {
+  Entity,
+  Enum,
+  PrimaryKey,
+  Property,
+} from "@mikro-orm/decorators/legacy";
 import { RecycleBin } from "mikro-orm-recycle-bin";
 
 export const UserStatusEnum = {
@@ -86,9 +91,9 @@ async function run() {
     await orm.em.execute("CREATE SCHEMA IF NOT EXISTS public");
 
     // Create tables if not exist
-    // SchemaGenerator.updateSchema() can handle this, but it's often safer to use createSchema or just ensureTable
+    // orm.schema.update() can handle this, but it's often safer to use orm.schema.create() or migrations
     // For this example, we'll use a simple approach
-    await generator.updateSchema();
+    await generator.update();
 
     await orm.em.execute("CREATE SCHEMA IF NOT EXISTS recycle_bin");
 
@@ -127,11 +132,17 @@ async function run() {
     );
 
     // Verify results in the console
-    const knex = orm.em.getKnex();
-    const activeUsers = await knex("user").where({ deleted_at: null });
-    const recycledUsers = await knex("user_recycle_bin")
+    const db = orm.em.getKysely<any>();
+    const activeUsers = await db
+      .selectFrom("user")
+      .selectAll()
+      .where("deleted_at", "is", null)
+      .execute();
+    const recycledUsers = await db
       .withSchema("recycle_bin")
-      .select();
+      .selectFrom("user_recycle_bin")
+      .selectAll()
+      .execute();
 
     console.log(`Active users count: ${activeUsers.length}`);
     console.log(`Recycled users count: ${recycledUsers.length}`);

@@ -1,6 +1,19 @@
 import { Controller, Get, Inject, Post, Body, Param, Redirect, ParseIntPipe } from "@nestjs/common";
 import { UserService } from "./user.service.js";
 
+const HTML_ENTITIES: Record<string, string> = {
+  "&": "&amp;",
+  "<": "&lt;",
+  ">": "&gt;",
+  '"': "&quot;",
+  "'": "&#39;",
+};
+
+/** Escapes a value for HTML text and quoted attributes. */
+function escapeHtml(value: unknown): string {
+  return String(value ?? "").replace(/[&<>"']/g, (char) => HTML_ENTITIES[char]!);
+}
+
 @Controller()
 export class AppController {
   public constructor(
@@ -35,11 +48,11 @@ export class AppController {
       .map(
         (user) =>
           `<tr>
-            <td>${user.id}</td>
-            <td>${user.username}</td>
-            <td>${user.status}</td>
+            <td>${escapeHtml(user.id)}</td>
+            <td>${escapeHtml(user.username)}</td>
+            <td>${escapeHtml(user.status)}</td>
             <td>
-              <form action="/delete/${user.id}" method="POST" style="display:inline;">
+              <form action="/delete/${escapeHtml(user.id)}" method="POST" style="display:inline;">
                 <button type="submit" onclick="return confirm('Are you sure?')">Delete</button>
               </form>
             </td>
@@ -51,10 +64,10 @@ export class AppController {
       .map(
         (user) =>
           `<tr>
-            <td>${user.id}</td>
-            <td>${user.username}</td>
-            <td>${user.status}</td>
-            <td>${user.deletedAt?.toISOString() || ""}</td>
+            <td>${escapeHtml(user.id)}</td>
+            <td>${escapeHtml(user.username)}</td>
+            <td>${escapeHtml(user.status)}</td>
+            <td>${escapeHtml(user.deletedAt?.toISOString())}</td>
           </tr>`,
       )
       .join("");

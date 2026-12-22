@@ -1,6 +1,11 @@
 // #region UserEntity
 
-import { Entity, Enum, PrimaryKey, Property } from "@mikro-orm/core";
+import {
+  Entity,
+  Enum,
+  PrimaryKey,
+  Property,
+} from "@mikro-orm/decorators/legacy";
 import { RecycleBin } from "mikro-orm-recycle-bin";
 
 export const UserStatusEnum = {
